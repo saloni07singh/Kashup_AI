@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Kashup AI{% endblock %} · Kashup AI</title>
+  <meta name="description" content="Understand your cash today. Plan your business tomorrow.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>try{const t=localStorage.getItem("kashup-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('main.dashboard') }}">
+      <span class="brand-mark">K</span><span class="brand-name">kashup<span>ai</span></span>
+    </a>
+    <div class="workspace-label">WORKSPACE</div>
+    <nav class="nav">
+      <a class="nav-link {% if request.endpoint=='main.dashboard' %}active{% endif %}" href="{{ url_for('main.dashboard') }}"><span>▦</span> Overview</a>
+      <a class="nav-link {% if request.endpoint=='main.transactions' %}active{% endif %}" href="{{ url_for('main.transactions') }}"><span>⇄</span> Transactions</a>
+      <a class="nav-link {% if request.endpoint=='main.invoices' %}active{% endif %}" href="{{ url_for('main.invoices') }}"><span>▤</span> Invoices</a>
+      <a class="nav-link {% if request.endpoint=='main.cash_flow' %}active{% endif %}" href="{{ url_for('main.cash_flow') }}"><span>⌁</span> Cash flow</a>
+      <a class="nav-link {% if request.endpoint=='main.simulator' %}active{% endif %}" href="{{ url_for('main.simulator') }}"><span>◈</span> FutureCash simulator <span class="nav-new">LIVE</span></a>
+      <a class="nav-link {% if request.endpoint=='main.assistant' %}active{% endif %}" href="{{ url_for('main.assistant') }}"><span>✳</span> AI assistant</a>
+      <a class="nav-link {% if request.endpoint=='main.reports' %}active{% endif %}" href="{{ url_for('main.reports') }}"><span>▧</span> Reports</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="help-card"><div class="help-icon">✦</div><strong>Clarity for every decision.</strong><p>Your financial picture, all in one place.</p></div>
+      <a class="nav-link {% if request.endpoint=='main.app_settings' %}active{% endif %}" href="{{ url_for('main.app_settings') }}"><span>⚙</span> Business settings</a>
+      <div class="profile"><div class="avatar">R</div><div><strong>{{ business_name|default('Rahul Grocery Store') }}</strong><small>Business workspace</small></div></div>
+    </div>
+  </aside>
+  <main class="main-area">
+    <header class="topbar">
+      <button class="mobile-menu" id="menuToggle" aria-label="Open navigation">☰</button>
+      <div class="breadcrumb">Workspace <span>/</span> {% block breadcrumb %}Overview{% endblock %}</div>
+      <div class="top-actions"><span class="status-dot connected"></span><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme"><span class="theme-symbol" id="themeSymbol">☾</span><span id="themeLabel">Dark mode</span></button><a class="top-icon" href="{{ url_for('main.app_settings') }}" title="Settings">⚙</a></div>
+    </header>
+    <section class="page-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}<div class="flash-stack">{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </section>
+    <footer class="footer">Kashup AI <span>·</span> Know your cash. Predict your future. <span class="footer-right">Planning estimates are based on recorded data and assumptions.</span></footer>
+  </main>
+</div>
+<script>
+(()=>{const root=document.documentElement,btn=document.getElementById('themeToggle'),symbol=document.getElementById('themeSymbol'),label=document.getElementById('themeLabel');
+const applyTheme=theme=>{root.dataset.theme=theme;const dark=theme==='dark';if(symbol)symbol.textContent=dark?'☀':'☾';if(label)label.textContent=dark?'Light mode':'Dark mode';if(btn)btn.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');try{localStorage.setItem('kashup-theme',theme)}catch(e){}if(window.Chart){Chart.defaults.color=dark?'#A9B8CB':'#718096';Object.values(Chart.instances||{}).forEach(c=>{if(c.options&&c.options.scales){Object.values(c.options.scales).forEach(s=>{if(s.ticks)s.ticks.color=dark?'#A9B8CB':'#718096';if(s.grid)s.grid.color=dark?'rgba(164,184,210,.14)':'rgba(100,130,170,.16)';});}c.update('none');});}window.dispatchEvent(new CustomEvent('kashup:themechange',{detail:{theme}}));};
+applyTheme(root.dataset.theme||'light');btn?.addEventListener('click',()=>applyTheme(root.dataset.theme==='dark'?'light':'dark'));
+document.getElementById('menuToggle')?.addEventListener('click',()=>document.getElementById('sidebar').classList.toggle('open'));
+document.querySelectorAll('a[href]').forEach(a=>{const href=a.getAttribute('href');if(!href||href.startsWith('#')||a.target==='_blank'||a.hasAttribute('download'))return;a.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;const u=new URL(a.href,location.href);if(u.origin!==location.origin||u.pathname===location.pathname)return;if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;e.preventDefault();document.querySelector('.page-content')?.classList.add('page-leaving');setTimeout(()=>location.href=u.href,110);});});
+})();
+if(window.Chart){Chart.defaults.font.family="'DM Sans', sans-serif";Chart.defaults.animation.duration=850;Chart.defaults.animation.easing='easeOutQuart';Chart.defaults.elements.line.tension=.34;Chart.defaults.elements.point.radius=4;Chart.defaults.elements.point.hoverRadius=7;Chart.defaults.elements.point.borderWidth=2;Chart.register({id:'kashupGlow',beforeDatasetDraw(chart,args){const ds=chart.data.datasets[args.index],ctx=chart.ctx;ctx.save();ctx.shadowColor=ds.borderColor||'#4A86D9';ctx.shadowBlur=10;ctx.shadowOffsetY=2;},afterDatasetDraw(chart){chart.ctx.restore();}});}
+</script>
+{% block scripts %}{% endblock %}
+</body></html>

@@ -1,0 +1,4 @@
+date,type,category,description,amount
+2026-11-01,income,Sales,Sample retail sales,8500
+2026-11-02,expense,Inventory,Sample stock purchase,3200
+2026-11-03,expense,Utilities,Electricity bill,1800

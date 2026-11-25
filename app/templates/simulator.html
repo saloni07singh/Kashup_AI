@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% block title %}FutureCash Simulator{% endblock %}{% block breadcrumb %}FutureCash simulator{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">TEST A DECISION BEFORE IT HAPPENS</div><h1>FutureCash Simulator <span class="live-pill">INTERACTIVE</span></h1><p class="muted">Change a business assumption. See how the projected cash position responds.</p></div></div>
+<div class="simulator-layout">
+<section class="panel scenario-controls"><div class="panel-head"><div><h2>Build a scenario</h2><p class="muted">Adjust the variables below.</p></div><span class="control-symbol">◈</span></div>
+<div class="control-block"><div class="control-title"><label for="delay">Customer payment delay</label><strong><span id="delayValue">0</span> days</strong></div><input id="delay" type="range" min="0" max="30" value="0" step="1"><div class="range-labels"><span>On time</span><span>30 days late</span></div></div>
+<div class="control-block"><div class="control-title"><label for="purchase">Additional inventory purchase</label><strong>₹<span id="purchaseValue">0</span></strong></div><input id="purchase" type="range" min="0" max="100000" value="0" step="5000"><div class="range-labels"><span>₹0</span><span>₹1,00,000</span></div></div>
+<div class="control-block"><div class="control-title"><label for="increase">Operating expense increase</label><strong><span id="increaseValue">0</span>%</strong></div><input id="increase" type="range" min="0" max="50" value="0" step="5"><div class="range-labels"><span>Current run-rate</span><span>+50%</span></div></div>
+<div class="sim-actions"><button class="btn btn-secondary" id="resetScenario">Reset scenario</button><span class="auto-update"><i></i> Updates as you adjust</span></div>
+<div class="mini-note">Scenario purchase is assumed to occur tomorrow. Receivable delays shift expected customer receipts; supplier due dates are unchanged.</div>
+</section>
+<section class="panel scenario-results"><div class="panel-head"><div><h2>Your projected outcome</h2><p class="muted">Baseline compared with your scenario</p></div><span class="pill pill-green">Live calculation</span></div>
+<div class="comparison-grid"><div class="comparison-card"><small>BASELINE · 30 DAYS</small><strong id="baseEnd">₹—</strong><span>Estimated ending cash</span></div><div class="comparison-card scenario"><small>YOUR SCENARIO · 30 DAYS</small><strong id="scenarioEnd">₹—</strong><span>Estimated ending cash</span><em id="delta">—</em></div></div>
+<div class="chart-wrap sim-chart"><canvas id="scenarioChart"></canvas></div>
+<div class="outcome-grid"><div><small>Lowest scenario cash</small><strong id="minCash">₹—</strong></div><div><small>Lowest point date</small><strong id="minDate">—</strong></div><div><small>Change vs baseline</small><strong id="changeCash">—</strong></div></div>
+<div id="scenarioInsight" class="insight-box"><span>✦</span><div><strong>Scenario insight</strong><p>Adjust a variable to see the impact of your decision.</p></div></div>
+</section></div>
+<div class="disclaimer">Illustrative planning tool. Forecast results depend on recorded data and assumptions. Confirm cash, invoice and expense records before making a business decision.</div>
+{% endblock %}
+{% block scripts %}<script>
+const fmt=n=>'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:0});
+let chart;
+const el=id=>document.getElementById(id);
+function draw(data){
+ el('baseEnd').textContent=fmt(data.baseline.ending_cash);
+ el('scenarioEnd').textContent=fmt(data.scenario.ending_cash);
+ const diff=data.ending_change;
+ el('delta').textContent=(diff>=0?'+':'')+fmt(diff)+' vs baseline';
+ el('delta').className=diff>=0?'delta-positive':'delta-negative';
+ el('minCash').textContent=fmt(data.scenario.minimum_cash);
+ el('minDate').textContent=data.scenario.minimum_cash_date;
+ el('changeCash').textContent=(diff>=0?'+':'')+fmt(diff);
+ const labels=data.baseline.points.map(p=>new Date(p.date+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}));
+ if(chart) chart.destroy();
+ chart=new Chart(el('scenarioChart'),{type:'line',data:{labels,datasets:[
+ {label:'Baseline',data:data.baseline.points.map(p=>p.balance),borderColor:'#4A86D9',backgroundColor:'rgba(74,134,217,.08)',borderDash:[5,5],tension:.36,pointRadius:3,pointHoverRadius:7,pointBackgroundColor:'#C8E0FF',pointBorderColor:'#4A86D9',pointBorderWidth:2,borderWidth:3},
+ {label:'Your scenario',data:data.scenario.points.map(p=>p.balance),borderColor:'#F28A3C',backgroundColor:'rgba(242,138,60,.10)',fill:true,tension:.36,pointRadius:3,pointHoverRadius:7,pointBackgroundColor:'#FFD0A8',pointBorderColor:'#E8792D',pointBorderWidth:2,borderWidth:3}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8}}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8,color:document.documentElement.dataset.theme==='dark'?'#A9B8CB':'#718096'}},y:{grid:{color:document.documentElement.dataset.theme==='dark'?'rgba(164,184,210,.14)':'rgba(100,130,170,.16)'},ticks:{color:document.documentElement.dataset.theme==='dark'?'#A9B8CB':'#718096',callback:v=>'₹'+(v/1000).toFixed(0)+'k'}}}}});
+ const insight=el('scenarioInsight');
+ if(data.scenario.shortage_date){insight.innerHTML='<span>!</span><div><strong>Potential cash shortfall</strong><p>The scenario projects a negative cash balance by '+data.scenario.shortage_date+'. Review the timing of the purchase or expected receipts.</p></div>';insight.classList.add('risk-insight');}
+ else if(diff<0){insight.innerHTML='<span>↘</span><div><strong>Liquidity is tighter in this scenario</strong><p>Your assumptions reduce estimated ending cash by '+fmt(Math.abs(diff))+'. Consider delaying the purchase or following up on customer payments.</p></div>';insight.classList.remove('risk-insight');}
+ else {insight.innerHTML='<span>✦</span><div><strong>Scenario calculated</strong><p>This scenario does not reduce the estimated 30-day ending cash. Review the chart and assumptions before deciding.</p></div>';insight.classList.remove('risk-insight');}
+}
+async function update(){
+ const delay=+el('delay').value,purchase=+el('purchase').value,increase=+el('increase').value;
+ el('delayValue').textContent=delay;el('purchaseValue').textContent=purchase.toLocaleString('en-IN');el('increaseValue').textContent=increase;
+ try{const r=await fetch('/api/simulate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({delay_days:delay,inventory_purchase:purchase,expense_increase_pct:increase})});const data=await r.json();if(!r.ok)throw new Error(data.error);draw(data);}catch(e){el('scenarioInsight').innerHTML='<span>!</span><div><strong>Could not calculate scenario</strong><p>'+e.message+'</p></div>';}
+}
+['delay','purchase','increase'].forEach(id=>el(id).addEventListener('input',update));
+el('resetScenario').addEventListener('click',()=>{el('delay').value=0;el('purchase').value=0;el('increase').value=0;update();});
+update();
+</script>{% endblock %}
